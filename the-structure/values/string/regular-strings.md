@@ -69,6 +69,13 @@ Examples of valid regular strings:
   `\f`, `\r`, `\t`, `\u` (exactly 4 hex digits, forming a valid code point), and `\x` (exactly
   2 hex digits). For any other sequence (e.g. `\o`), the backslash is dropped and the following
   character is kept literally — so `"hell\o"` emits `hello`.
+- **A marker escape is a claim.** `\u` and `\x` announce a code point, so they are the one
+  exception to the leniency above: a reader MUST report `invalid-escape-sequence` when the digits
+  that follow are missing, too few, or not hexadecimal. Falling back to text there would silently
+  discard the code point the author asked for. This is the same rule that makes `0xGH` an
+  `invalid-number` rather than the string `"0xGH"` — see
+  [Number](../number/number.md). Every other unrecognized escape stays lenient, because it claims
+  nothing and so loses nothing.
 - **Multiline** — newline and carriage-return characters are preserved.
 - **Equivalence** — escaped and unescaped forms are equal when they represent the same code
   points.
@@ -84,6 +91,20 @@ the format's comment rules.
 ```ruby
 "John Doe                 # ✗ unterminated-string — missing closing quote
 "She said, "I Love it""   # ✗ unexpected-token — unescaped inner quote
+"\uZZZZ"                  # ✗ invalid-escape-sequence — \u claims 4 hex digits
+"\u00"                    # ✗ invalid-escape-sequence — too few digits
+"\xZZ"                    # ✗ invalid-escape-sequence — \x claims 2 hex digits
+```
+
+A marker escape is the only escape that can fail. Everything else stays lenient, and these are
+*not* errors:
+
+<!-- io:test per-line -->
+```ruby
+"hell\o"                  # → "hello"  — unrecognized escape, backslash dropped
+"a\qb"                    # → "aqb"
+"\u0041"                   # → "A"      — a well-formed marker escape
+"\x3A"                    # → ":"
 ```
 
 Unquoted text is not an error at all — it is an [open string](open-strings.md), which is
@@ -94,9 +115,11 @@ exactly why quoting is optional:
 John Doe                  # → "John Doe", an open string
 ```
 
-> **Lenient escapes.** An unrecognized escape such as `\q` is *not* an error — the backslash is
-> dropped and the character is kept, so `"\q"` emits `q`. The genuine errors above are an
-> unquoted value, an unterminated string, and an unescaped enclosing quote.
+> **Lenient escapes, with one exception.** An unrecognized escape such as `\q` is *not* an error —
+> the backslash is dropped and the character is kept, so `"\q"` emits `q`. The exception is a
+> **marker escape**: `\u` and `\x` claim a code point, so `"\uZZZZ"`, `"\u00"` and `"\xZZ"` are
+> `invalid-escape-sequence`. The other genuine errors above are an unquoted value, an unterminated
+> string, and an unescaped enclosing quote.
 
 ## Preservation of structure
 
