@@ -20,8 +20,11 @@ A writer is responsible for canonical framing. It MUST:
 - **Emit the header at most once.** The header (if any) is emitted before the first data record,
   and the writer MUST emit the `---` terminator per [Wire Format & Framing](wire-format.md) —
   even for an empty header.
-- **Switch schemas only when needed.** A writer SHOULD emit a schema switch only when the
-  effective schema actually changes.
+- **Switch sections only when needed.** A writer SHOULD emit a section header only when the
+  section actually changes.
+- **Keep each name's schema.** A writer MUST NOT emit a section name with a schema other than the
+  one that name is bound to ([Repeating a section](../the-structure/introduction/data.md#repeating-a-section)).
+  To send records under another schema, it uses another name.
 - **Never emit invalid control frames.** A writer MUST NOT emit midstream
   definition-mutation control frames in v1, nor unresolved or undefined schema switches.
 - **Never emit the legacy headerless form.** A writer always emits the `---` terminator, so it
@@ -71,7 +74,8 @@ intact end to end:
 - Adapters MUST preserve record order and MUST NOT invent, merge, or discard logical records.
 - Adapters that consume bytes MUST preserve correctness across chunk boundaries (see the
   encoding rules in [Wire Format & Framing](wire-format.md)).
-- Adapters MUST NOT downgrade a fatal control-state error into a record-error item.
+- Adapters MUST NOT downgrade a fatal stream error (transport, cancellation, buffer) into a
+  record-error item, and MUST NOT turn a recoverable data fault into a fatal one.
 - A flow-controlled transport's write operation SHOULD resolve only after the transport has
   accepted the frame per that transport's backpressure model, and a writer MUST honor that
   backpressure.

@@ -26,8 +26,10 @@ A **record item** represents one successfully parsed and validated record. It ca
 | `recordIndex` | The zero-based position of this record in the stream (see below). |
 | `schemaName` | Present **only** when an explicit schema selector applied; otherwise absent. See [Schema & State](schema-and-state.md). |
 | `value` | The complete parsed record value — identical to what the non-streaming core path produces for that record. |
+| `headerError` | Optional. Present **only** on the first item after a header that raised a fault. See [Header faults](#header-faults). |
 
-A record item MUST carry a complete record value. It MUST NOT carry an error.
+A record item MUST carry a complete record value. It MUST NOT carry a record error; the only
+error it may carry is the optional `headerError`, which describes the header, not the record.
 
 ## The record-error item
 
@@ -40,9 +42,41 @@ the next record. It carries:
 | `recordIndex` | The zero-based position of this record — counted exactly as a successful one. |
 | `schemaName` | Same rule as the record item: present only when an explicit selector applied. |
 | `error` | The failure, preserving the core error identity (category + code). See [Streaming Error Model](error-model.md). |
+| `headerError` | Optional. Same rule as the record item. |
 
 A record-error item MUST carry no value. An item MUST NOT carry both a value and a recoverable
-error — the two kinds are mutually exclusive.
+record error — the two kinds are mutually exclusive. The optional `headerError` is not a record
+error and does not count.
+
+## Header faults
+
+A header is not a record, so it has no item of its own. A fault in one — the definitions block or a
+`---` section header — is never fatal ([Streaming Error Model](error-model.md#data-faults-never-stop-a-stream)).
+It is reported on the records that follow it, in one of two ways, depending on whether those
+records still have a schema to be validated against.
+
+**The records still have a schema.** This is the case for `mismatched-section-schema`, for an
+undefined schema on a name that is already bound, and for an invalid definition in the definitions
+block (which is reported on the first item of the stream). The fault is carried in the optional
+`headerError` field of the **first item** after that header, whichever kind that item is:
+
+- If the record is valid, it is a **record** item: it carries its `value` **and** the
+  `headerError`. The record is delivered, as a document would keep it.
+- If the record fails on its own, it is a **record-error** item: its `error` is the record's own
+  failure, and `headerError` carries the header's.
+
+**The records have no schema.** This is the case for an undefined schema on a name not yet bound
+(`--- $Missing` as the first use of `Missing`), and for a header that cannot be read at all
+(`invalid-section-name`). No record under that header can be validated, so **each** of them is a
+**record-error** item whose `error` is the header's fault. No unvalidated value is delivered.
+`headerError` is not used, since `error` already says it. The next readable header starts afresh.
+
+If no record follows a faulting header before the next header or the end of the stream, no item
+carries the fault. No record was affected by it.
+
+`headerError` is an additive field in the sense above: it does not change the meaning of `kind`,
+`value` or `error`, and a consumer that ignores it still receives every record. It MUST preserve
+the core error identity (category + code), like `error`.
 
 ## Record indexing
 
@@ -51,7 +85,7 @@ error — the two kinds are mutually exclusive.
 - It is **zero-based** and counts **logical data records** — not chunks, lines, or sections.
 - It MUST increment for **both** kinds. A failed record consumes an index exactly as a
   successful one does, so indices are **dense and gap-free**.
-- It is **stream-global**. It MUST NOT reset on a schema switch or on a bare `---`.
+- It is **stream-global**. It MUST NOT reset on any section header, a bare `---` included.
 - Items MUST be emitted **in wire order**: the item with index *n* before the item with index
   *n+1*.
 

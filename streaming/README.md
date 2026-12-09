@@ -77,7 +77,7 @@ These terms have precise meanings throughout this chapter:
 | ---- | ------- |
 | **Logical record** | One Internet Object collection record, introduced on the wire by `~`. The unit the reader emits. |
 | **Header** | The definitions block at the start of a stream, before the first `---`. |
-| **Section** | A run of records sharing one schema context, introduced by a `---` control frame. |
+| **Section** | A run of records introduced by a `---` control frame. Sections with the same name continue one another, under the schema that name was first bound to. |
 | **Control frame** | A header-definition block or a section marker (`---` / `--- $Schema`). Control frames are never emitted as data items. |
 | **Stream item** | The envelope the reader emits per logical record (see [Stream Items](stream-items.md)). |
 | **Frame** | A contiguous span of stream text the reader buffers and resolves as a unit — one record, or the whole header. |

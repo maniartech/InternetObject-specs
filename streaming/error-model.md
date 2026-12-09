@@ -40,14 +40,15 @@ defined here, because transport and lifecycle are streaming's own domain.
 
 ## Disposition: recoverable versus fatal
 
-Disposition — what happens to iteration — is distinct from category — what the error is. The
-same category can be recoverable in one place and fatal in another.
+Disposition — what happens to iteration — is distinct from category — what the error is. In v1
+the two line up simply: every core error (`syntax`, `validation`, `general`) is recoverable, and
+only the `stream` category is fatal.
 
 ### Recoverable record errors
 
-A recoverable error is localized to one logical record. The default and normative behavior is
-to emit one **record-error item** and continue to the next record. These carry a core category
-(`syntax`, `validation`, or `general`). The rules:
+A recoverable error is reported on the records it affects — usually one logical record, which is
+emitted as one **record-error item** before the reader continues to the next. These carry a core
+category (`syntax`, `validation`, or `general`). The rules:
 
 - **Parse failures are boundary-based.** When parsing fails for one record and recovery
   advances to the next `~`, the next `---`, or end of stream, that record produces **one**
@@ -60,6 +61,10 @@ to emit one **record-error item** and continue to the next record. These carry a
   the core error class) and the same code that the non-streaming path produces. Streaming MUST
   NOT remap codes, collapse the category distinction, or invent a stream-local taxonomy for core
   errors.
+- **A header fault rides on the records after it.** A fault in the definitions block or in a
+  section header is raised by the header, not by a record. The reader MUST report it on the
+  records that follow, as [Header faults](stream-items.md#header-faults) specifies, and MUST
+  continue.
 - **Truncated input is a syntax error.** If the source closes cleanly while a logical record is
   incomplete — a `~` frame began but end of stream arrived before the record could be fully
   parsed — the reader MUST emit one record-error item for the incomplete record, using the core
@@ -69,17 +74,38 @@ to emit one **record-error item** and continue to the next record. These carry a
 - **Warnings are not errors.** Non-fatal core warnings MUST NOT be promoted to record-error
   items in v1.
 
+### Data faults never stop a stream
+
+A stream is a pipe from a producer the reader does not control — a database export, a log, another
+service. One bad item must not block everything behind it. So:
+
+> **A fault in the data MUST NOT terminate a stream.** Every fault that describes the document —
+> a malformed or invalid record, an invalid definition, an unreadable section header, an
+> undefined schema, a schema mismatch — is **recoverable**. The reader reports it on the records
+> it affects and continues with the next record.
+
+How each is reported:
+
+| Fault | Reported as |
+| ----- | ----------- |
+| a malformed or invalid record | that record's record-error item |
+| a section header whose records still have a schema — `mismatched-section-schema`, or an undefined schema on a name already bound | `headerError` on the first item after the header; the records keep the name's first-bound schema |
+| a section header whose records have no schema — an undefined schema on a new name, or `invalid-section-name` | a record-error item, carrying the header's fault, for **each** record under that header |
+| an invalid definition in the header block | `headerError` on the first item of the stream; the definition is treated as undefined, so a section that selects it falls under the row above |
+
+See [Header faults](stream-items.md#header-faults) and
+[Schema & State](schema-and-state.md#unknown-schema-switches-are-recoverable).
+
 ### Fatal stream errors
 
-A fatal error terminates iteration. The conditions are invalid control state (an invalid
-control frame, invalid header definitions, or an unknown schema switch), a source or transport
-failure, cancellation, or a buffer-limit overflow. A fatal error:
+A fatal error terminates iteration. It is raised **only** when nothing more can be read
+correctly: a source or transport failure, cancellation, or a buffer-limit overflow (after which a
+record boundary can no longer be trusted). A fatal error:
 
 - MUST terminate iteration. The platform signals this in its own idiom — an exception, a
   rejected promise, an error result — but iteration does not continue.
 - MUST NOT be emitted as a record-error item.
-- MAY carry a **core** category (for example, an unknown schema switch is fatal but preserves
-  the core `validation` / `undefined-schema` identity) **or** the `stream` category.
+- carries the `stream` category.
 
 ## Streaming fatal codes
 
@@ -91,12 +117,8 @@ The streaming layer defines exactly these fatal codes in v1, all category `strea
 | `stream-source-error` | The underlying source or transport fails or errors. |
 | `stream-aborted` | Iteration is cancelled cooperatively (for example, via an abort signal). |
 
-These are the only `stream`-category codes in v1. Every other fatal error preserves a **core**
-category and code:
-
-- an unknown schema switch → `validation` / `undefined-schema`;
-- invalid header definitions → `syntax`;
-- a partial frame at end of stream → `syntax`.
+These are the only fatal errors in v1. Every core error is recoverable and keeps its core category and code. A partial record at the end of the stream is the
+[truncated-input](#recoverable-record-errors) record error above: the stream has simply ended.
 
 This preserves the governing principle: streaming defines codes only for its own
 transport and lifecycle domain; everything semantic stays core's.
@@ -117,4 +139,4 @@ same error produced by parsing the whole document at once.
 - [Error Model](../parsing-and-errors/error-model.md) — the core error categories and codes streaming preserves
 - [Error Accumulation](../parsing-and-errors/error-accumulation.md) — why validation can collect several errors per record
 - [Stream Items](stream-items.md) — how a recoverable error becomes a record-error item
-- [Schema & State](schema-and-state.md) — why an unknown schema switch is fatal, not recoverable
+- [Schema & State](schema-and-state.md) — how an unknown schema switch is recovered from

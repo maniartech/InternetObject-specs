@@ -50,8 +50,8 @@ mandatory:
     until the terminating `---`.
 
 Only the **first** `---` is load-bearing for header-versus-data separation. Within the data
-section, records use `~` alone; any later `---` is an ordinary schema switch, not a second
-header boundary.
+section, records use `~` alone; any later `---` is a section header, not a second header
+boundary.
 
 The smallest possible conforming stream with data is therefore a bare terminator followed by
 records:
@@ -67,8 +67,8 @@ records:
 A **control frame** is structural input that is not a data record: a header-definition block,
 or a section marker. Control frames are never emitted as data items.
 
-- `--- $Schema` selects the schema context for the records that follow.
-- A bare `---` resets the active section to the default schema context.
+- A section header — `---`, `--- name`, `--- $Schema` or `--- name: $Schema` — selects the section,
+  and through the schema its name is bound to, the schema context for the records that follow.
 - A header-definition block (everything before the first `---`) establishes shared stream
   state.
 
