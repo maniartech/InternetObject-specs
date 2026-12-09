@@ -151,9 +151,22 @@ A section is introduced by `---`. A section may be **named**, **schema-bound**, 
 
 | Form | Meaning |
 | ---- | ------- |
-| `---` | an unnamed section using the default schema |
-| `--- $Schema` | an unnamed section bound to a named schema |
+| `---` | a section named `data`, using the default schema |
+| `--- name` | a named section, using the schema the name is bound to (the default schema on first use) |
+| `--- $Schema` | a section whose name is derived from the schema (`Schema`), bound to it |
 | `--- name: $Schema` | a named section bound to a named schema |
+
+A writer emits **one section per name** and **MUST NOT** repeat a section name. A reader
+[continues](../the-structure/introduction/data.md#repeating-a-section) a repeated name into one
+collection, and the order of records across names is not part of the document model, so writing
+each name once loses nothing — and it is the one output a reader never has to merge.
+
+The same holds on a round trip. A document read with repeated, interleaved sections is written back
+with each name once, its records in order. A writer **MUST NOT** try to restore the original
+interleaving: the document model does not hold it, and a writer that kept it on the side would
+produce output that no other implementation produces from the same data. A name whose repeated
+sections each held one object is written back as the collection it loaded as. A consumer that needs
+the wire order reads the document as a [stream](../streaming/README.md).
 
 A multi-section document writes each section in order. A writer **SHOULD** separate the header
 and each named or schema-bound section with a blank line; blank lines are insignificant to a

@@ -35,38 +35,40 @@ Because errors are accumulated rather than thrown, the loaded result includes th
 succeeded. Consumers can render valid data and surface the error list side by side (for
 example, editor markers at each error's position).
 
-## Duplicate section names
+## Repeated section names
 
-When two sections share a name, the duplicate is **automatically renamed** so the rest of the
-document still loads. A recovering parser **MUST NOT** drop a section, and **MUST NOT** let one
-overwrite another: either would lose data with nothing to show for it.
+Repeating a section name is legal: a later section with the same name
+[continues](../the-structure/introduction/data.md#repeating-a-section) the earlier one, and its
+records are appended in document order. One fault remains:
 
-The renaming rule, stated exactly, because two implementations that disagree here produce
-differently-named sections from the same document:
+* the name is bound to a **different schema** — `mismatched-section-schema`.
 
-> On encountering a section whose name is already in use, append `_2` to the **original** name. If
-> that name is also in use, try `_3`, then `_4`, and so on, until an unused name is found. The
-> counter is **per name**, not per document, and it counts *names already taken* — including
-> names a later section spelled out for itself.
-
-So a document with three `users` sections yields `users`, `users_2`, `users_3`; and a document with
-sections named `a`, `b`, `a`, `b` yields `a`, `b`, `a_2`, `b_2` — not `a_2`, `b_3`.
-
-Because the rule counts names already taken, an explicit name cannot be silently displaced:
+A recovering parser reports it on the faulting header and carries on. It **MUST NOT** drop the
+section, **MUST NOT** let one section overwrite another, and **MUST NOT** rename it: the section's
+records join the name as written and are validated against the name's **first-bound** schema. One
+header produces one error.
 
 ```
---- users        → users
---- users_2      → users_2   (written that way by the author)
---- users        → users_3   (skips users_2, which is taken)
+--- users: $a        → users, validated against $a
+--- users: $b        ✗ mismatched-section-schema; records appended to users, validated against $a
+--- users: $c        ✗ mismatched-section-schema; records appended to users, validated against $a
 ```
 
-This applies to sections that carry no name of their own, too: they take the default name `data`,
-so three unnamed sections become `data`, `data_2`, `data_3`.
+The same holds for sections that carry no name of their own. They take the default name `data` and
+the default schema. While `data` is bound to the default schema, bare sections continue one another.
+Once `data` is bound to a different schema, **each** bare `---` faults against it, and its records
+still join `data`:
 
-The document is still invalid: [section names must be
-unique](../the-structure/introduction/data.md#rules-for-section-names-and-schemas), and the error is
-reported alongside the recovered data. The error is `duplicate-section-name` — a **structural**
-fault, not a lexical one, since every character in the document is valid.
+```
+--- data: $x         → data, validated against $x
+---                  ✗ mismatched-section-schema (a bare `---` is the default schema, not $x)
+---                  ✗ mismatched-section-schema again; both sections' records join data
+```
+
+The document is still invalid: a [section name has one
+schema](../the-structure/introduction/data.md#rules-for-section-names-and-schemas), and the error
+is reported alongside the recovered data. The fault is **structural**, not lexical, since every
+character in the document is valid.
 
 ## See Also
 

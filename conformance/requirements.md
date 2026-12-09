@@ -28,6 +28,8 @@ Requirement keywords are defined once, for the whole specification, in [Conventi
 - MUST build a document tree according to the [grammar](../appendices/grammar.md).
 - SHOULD recover from a syntax error by skipping to the next boundary (`~` or `---`) and
   continuing, rather than aborting the whole document.
+- MUST continue a repeated section name into the earlier section, and MUST NOT drop, overwrite or
+  rename a section — see [Repeating a section](../the-structure/introduction/data.md#repeating-a-section).
 
 ## A conformant validator
 

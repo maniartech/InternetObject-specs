@@ -43,7 +43,7 @@ versions. Tooling branches on the code, never on the message.
 | `unexpected-token` | a token appears where the grammar does not allow it |
 | `unexpected-positional-member` | a positional value follows a keyed one in an object |
 | `expected-value` | the grammar requires a value here and none is present — a key with nothing after it, or input that ends mid-record. Distinct from `missing-value`, which is the *validation* sense: see [Presence and membership](#presence-and-membership) |
-| `duplicate-section-name` | two sections share a name. A **structural** fault, not a lexical one; the duplicate is [renamed](error-accumulation.md#duplicate-section-names) so the document still loads |
+| `mismatched-section-schema` | a section name is used with a schema other than the one it was bound to at its first appearance — stated, derived from a `$schema` header, or implied by a bare `---`. Reported on the later header. A **structural** fault, not a lexical one: the section is not renamed, and its records continue the name under its first-bound schema. See [A schema mismatch](../the-structure/introduction/data.md#a-schema-mismatch) |
 | `invalid-section-name` | a section name contains a character outside the [bare-name set](../the-structure/introduction/data.md#section-names-are-bare-names). A section name cannot be quoted, so there is no escape hatch |
 
 ### Literals

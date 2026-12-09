@@ -92,7 +92,8 @@ document:
 ```
 
 Each section may carry a name, a schema, or both; an unnamed section takes the default name
-`data`. This makes one document a natural container for, say, a result set plus its lookup
+`data`. A name may also repeat: a later section with the same name continues the earlier one, so a
+log can interleave several kinds of record. This makes one document a natural container for, say, a result set plus its lookup
 tables, or several record types from one API response. The precise rules for naming and
 selecting section schemas are in [Data Sections](../the-structure/introduction/data.md).
 

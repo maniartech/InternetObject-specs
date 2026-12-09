@@ -14,8 +14,9 @@ metadata.
 **Data section** — The part after `---` holding the actual values: a single object or a
 collection. A document may have multiple named sections.
 
-**Section** — A named (or default) block of data with an associated schema, introduced by a
-`---` separator.
+**Section** — A named (or default) block of data introduced by a `---` separator. A name is
+bound to one schema at its first appearance, and a later section with the same name continues it.
+See [Repeating a section](../the-structure/introduction/data.md#repeating-a-section).
 
 **Collection** — An ordered sequence of records, each beginning with `~`.
 

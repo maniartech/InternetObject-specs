@@ -14,7 +14,7 @@ described in [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119) and
 
 They apply to **every chapter**, not only to
 [Conformance Requirements](conformance/requirements.md). Where a chapter states a rule in ordinary
-prose — "a section name must be unique" — the requirement is the same; the capitals mark where the
+prose — "a section name is bound to one schema" — the requirement is the same; the capitals mark where the
 wording has been made precise, and their absence is not permission.
 
 ## Normative and informative

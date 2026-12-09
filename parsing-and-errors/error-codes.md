@@ -19,10 +19,10 @@ This page defines how codes are named. The codes themselves are catalogued in
 > the subject it applies to.
 
 ```text
-expected-string          the predicate is `expected`, the subject is `string`
-mismatched-max           the predicate is `mismatched`, the subject is `max`
-unterminated-string      the predicate is `unterminated`, the subject is `string`
-duplicate-section-name   subjects may be multi-word
+expected-string             the predicate is `expected`, the subject is `string`
+mismatched-max              the predicate is `mismatched`, the subject is `max`
+unterminated-string         the predicate is `unterminated`, the subject is `string`
+mismatched-section-schema   subjects may be multi-word
 ```
 
 Putting the predicate first is what makes a *missing* code visible. The predicate vocabulary is
@@ -71,7 +71,7 @@ fact about the delivery, not about the data, and forcing it into a predicate
 | `unterminated-` | an opened construct is never closed | `unterminated-string` |
 | `forbidden-` | present but explicitly disallowed | `forbidden-null` |
 | `out-of-range-` | a value does not fit the **type's own** range | `out-of-range-integer` |
-| `mismatched-` | violated a constraint the **schema author declared** | `mismatched-max` |
+| `mismatched-` | violated a constraint **declared earlier** — by the schema author, or by a section name's first binding | `mismatched-max`, `mismatched-section-schema` |
 | `empty-` | empty where content is required | `empty-memberdef` |
 
 ## Choosing the subject

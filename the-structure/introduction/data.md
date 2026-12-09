@@ -40,16 +40,17 @@ The separator can take several forms, from least to most detailed, each ending w
   digits, `-` and `_`. It has **no quoted form**, so unlike a member name it cannot carry a
   colon, a comma, a space, or any other structural character. See
   [Section names are bare names](#section-names-are-bare-names) below.
-* **Omitting the section name** — in a multi-section document, the section name may be omitted
-  only once. When omitted, the name is derived from the associated schema (e.g. `--- $employee`
-  implies the section name `employee`).
+* **Omitting the section name** — when the name is omitted, it is derived from the associated
+  schema (e.g. `--- $employee` implies the section name `employee`). A name may be spelled, or
+  derived, any number of times; a repeat is governed by
+  [Repeating a section](#repeating-a-section) below.
 * **Default section name and schema** — if both the name and schema are omitted, the section
   name defaults to `data` and the document's default schema is used.
-* **Unique section names** — each section **MUST** have a unique name; duplicate names are not
-  allowed. A document that repeats one is **invalid**, but a parser still recovers from it: the
-  duplicate is renamed (`data` → `data_2`, `users` → `users_2`) and the error is reported, so no
-  section is lost. See
-  [Duplicate section names](../../parsing-and-errors/error-accumulation.md#duplicate-section-names).
+* **One schema per name** — a section name is bound, at its first appearance, to one schema, and
+  it **MUST NOT** later be used with a different one. A document that does so is **invalid**, but a
+  parser still recovers from it: the error is reported and the section's records are kept under
+  the name as written. A section name is **never renamed**. See
+  [Repeating a section](#repeating-a-section).
 
 ### Section names are bare names
 
@@ -97,6 +98,165 @@ become ordinary member names and may be quoted:
 
 See [Record & Document Output](../../serialization/document-output.md#sections).
 
+### Repeating a section
+
+A section name identifies a **kind** of data. Repeating it is how a producer that does not control
+the order of its output — a write-ahead log, an event journal — appends records of several kinds,
+interleaved, to one document. The later header does not start a new section; it **continues** the
+earlier one.
+
+> The first section to carry a name **binds** it to a schema: the one it names, otherwise the
+> document's default schema. A later section with the same name **continues** the first — its
+> records are appended to the same collection, in document order.
+
+<!-- io:test skip -->
+```ruby
+--- orders: $order        # "orders" is bound to $order
+~ 1001, ...
+--- users: $user          # "users" is bound to $user
+~ alice, ...
+--- orders                # continues "orders"; the schema is inherited
+~ 1002, ...
+--- users: $user          # continues "users"; restating the schema is allowed
+~ john, ...
+```
+
+The document holds two collections: `orders` with two records and `users` with two.
+
+#### How a header resolves its schema
+
+| Header | Name | Schema |
+| ------ | ---- | ------ |
+| `---` | `data` | **always** the default schema |
+| `--- n` | `n` | the schema `n` is bound to; if `n` is not yet bound, the default schema |
+| `--- $s` | `s` (derived) | `$s` |
+| `--- n: $s` | `n` | `$s` |
+
+Three consequences are worth stating, because each could be misread:
+
+* **A bare `---` never inherits.** It means the default schema, always. If `data` is already bound
+  to a different schema, a bare `---` is `mismatched-section-schema`. A header that *spells* the name (`--- data`)
+  inherits like any other.
+* **The binding is fixed at first appearance.** It is never upgraded later. A name first used
+  without a schema is bound to the default schema, and cannot afterwards be given another:
+
+  <!-- io:test skip -->
+  ```ruby
+  --- users: $user
+  ~ alice, ...
+  --- users                 # ✓ continues "users" under $user
+
+  --- orders
+  ~ 1001, ...
+  --- orders: $order        # ✗ mismatched-section-schema — "orders" is bound to the default schema
+  ```
+
+* **A derived name follows the same rule.** `--- $order` is the name `order` with the schema
+  `$order`; it continues a section named `order` only if that name is bound to `$order`. A
+  mismatch on such a header is reported against the derived name.
+
+#### How two schemas are compared
+
+> Two headers agree on a schema when they name the **same schema reference**. A reader **MUST**
+> compare the names, and **MUST NOT** compare what they resolve to. The default schema is one
+> identity, whether it is defined in the header as `$schema` or supplied out of band, so
+> `--- users` (unbound, hence the default) and `--- users: $schema` agree.
+
+Comparing names is deliberate. It is decided from the header line alone, before any definition is
+resolved, so a stream reader can apply it as each header arrives. It also means an alias does not
+make two names equal:
+
+<!-- io:test skip -->
+```ruby
+~ $person: { name: string, age: int }
+~ $schema: $person
+--- users                 # bound to the default schema
+~ alice, 30
+--- users: $person        # ✗ mismatched-section-schema — $person is not $schema, though it aliases it
+~ bob, 25
+```
+
+A producer that wants to repeat a section restates it the same way each time, or omits the schema
+after the first header.
+
+#### A schema mismatch
+
+> A section name **MUST NOT** be used with a schema other than the one it is bound to. A reader
+> that meets such a header **MUST** report `mismatched-section-schema` on that header, and
+> **MUST** then treat the section as continuing the name: its records are appended to the same
+> collection and validated against the **first-bound** schema, not the one the faulting header
+> names. A reader **MUST NOT** rename the section, and **MUST NOT** drop its records.
+
+<!-- io:test skip -->
+```ruby
+--- orders: $order
+~ 1001, ...
+--- orders: $user         # ✗ mismatched-section-schema — "orders" is bound to $order
+~ alice, ...              # appended to "orders", validated against $order
+```
+
+`orders` holds both records. The header carries the error; `alice` is checked against `$order`, and
+if she does not fit it she carries her own validation errors as well. The author's name is kept as
+written: renaming the section would put the data somewhere the author never asked for.
+
+> The error **SHOULD** also carry the position of the header that **first bound** the name, so an
+> editor can show both lines — "bound here, changed here" — without scanning the document again.
+> A reader that cannot keep that position **MAY** omit it; the code and the faulting header's own
+> position are still required.
+
+#### An undefined schema
+
+A header may name a schema that is not defined at all. The reader reports `undefined-schema` on
+that header, and what happens to the records depends on whether the name is already bound:
+
+* **The name is bound** (`--- orders: $Missing` after `--- orders: $order`). The section continues
+  the name under its first-bound schema, exactly as after a mismatch. The header is both undefined
+  and a mismatch, but only `undefined-schema` is reported: one header produces one error.
+* **The name is new** (`--- $Missing` as the first use of `Missing`). There is no schema to validate
+  its records against, so the name stays unbound and **each** record under that header is reported
+  invalid with `undefined-schema`. No unvalidated record is loaded as if it were valid.
+
+A [stream](../../streaming/schema-and-state.md#unknown-schema-switches-are-recoverable) applies the
+same two rules.
+
+#### Objects and collections
+
+> A name whose data appears in **one** section keeps the shape it was written in: an object stays
+> an object, a collection stays a collection. A name whose data appears in **more than one**
+> section **MUST** load as a **collection**, in which each single object is one record and the
+> records of every section follow in document order. A reader **MUST NOT** replace one section's
+> data with another's, and **MUST NOT** report an error for the change of shape.
+
+<!-- io:test skip -->
+```ruby
+--- config
+{ debug: T }              # "config" holds one object …
+--- config
+{ debug: F }              # … repeated, so "config" is now a collection of two records
+```
+
+The format keeps every record. Whether the latest object should win — a status or configuration
+snapshot written now and then — is the **application's** decision, not the reader's: it reads the
+last record of the collection.
+
+#### Empty sections
+
+> A section with no data still **binds** its name: the schema rules above apply to every header,
+> whether or not data follows it. An empty section contributes no records and does not count
+> towards the shape. A name whose every section is empty **MUST** load exactly as a single empty
+> section does.
+
+So `--- orders: $order` followed by a second `--- orders`, with no records under either, loads as one
+empty `orders` section, and an empty later section with a different schema is still
+`mismatched-section-schema`.
+
+#### Order across names
+
+**Order across names is not part of the document model.** Because records are grouped by name,
+`orders` and `users` in the first example are two collections, and the fact that an `orders` record
+was written between two `users` records is not retained. A consumer that needs the wire order reads
+the document as a [stream](../../streaming/README.md), which emits records exactly as they arrive.
+
 ### Examples of section separators
 
 #### Separator line without name and schema
@@ -134,7 +294,10 @@ Here both the name and schema are stated explicitly, as `employee` and `$employe
 #### Separator line with only a schema
 
 Here only the schema is named. The section name is derived from the schema name (`employee`).
-If that name is already used elsewhere in the document, it is an error.
+If that name is already bound to this same schema, the section
+[continues](#repeating-a-section) it. If it is bound to a different one, the header is an error
+(`mismatched-section-schema`), and the section still continues the name under its first-bound
+schema.
 
 <!-- io:test skip -->
 ```ruby

@@ -17,8 +17,10 @@ waiting for the whole document.
 ```
 
 Further records for the same collection can be sent later in additional batches; a processor
-merges them into the same collection. Each record is validated on its own, so a malformed
-record does not interrupt the stream.
+merges them into the same collection. That holds in a document as well as on the wire: a section
+name may repeat, in any order and interleaved with other sections, and the records continue the
+same collection ([Repeating a section](../the-structure/introduction/data.md#repeating-a-section)).
+Each record is validated on its own, so a malformed record does not interrupt the stream.
 
 > **The full protocol lives in its own chapter.** Framing, the stream-item model, schema and
 > state, the error model, and reader and writer obligations are specified normatively in the
