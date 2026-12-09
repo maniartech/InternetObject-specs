@@ -36,3 +36,4 @@ node_modules/
 # Internal working docs — kept local, never published to the gitbook branch
 .notes/
 .formats/
+SECTION-MERGE-STATUS.md
