@@ -59,6 +59,19 @@ rate: { decimal, scale: 2 }
 
 > With neither `precision` nor `scale`, a `decimal` is compared by its exact value.
 
+## Choices
+
+`choices` compares numerically, so a value matches an entry written with a different scale —
+`1.50m` matches `1.5m`. See [Constraints compare values](../../memberdef.md#constraints-compare-values).
+
+<!-- io:test skip -->
+```ruby
+rate: { decimal, choices: [1.5m, 2.5m] }
+---
+~ 1.50m      # ✓
+~ 2m         # ✗ mismatched-choice
+```
+
 ## Optional, nullable & defaults
 
 Resolution follows the [common rules](README.md#optional-nullable--defaults):

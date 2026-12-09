@@ -72,6 +72,30 @@ value is loaded from a host object.
 > real requirement is a range, say so with the type (`uint8`); if it is a fixed set, use
 > `choices`.
 
+### Constraints compare values
+
+The same rule decides how a constraint compares. A value and a bound — or a value and a choice —
+are compared as **values of the declared type**, after each is parsed, never as the text that
+wrote them. So `choices` **MUST** accept a value that is equal to one of its entries, however
+either was spelled:
+
+| Type | These are equal |
+| ---- | --------------- |
+| `string` | `"café"` and `"caf\u00e9"` — an escape is a spelling of the character |
+| `number` | `255` and `0xff` |
+| `decimal` | `1.5m` and `1.50m` — the same number, written with a different scale |
+
+<!-- io:test skip -->
+```ruby
+rate: { decimal, choices: [1.5m, 2.5m] }
+---
+~ 1.50m      # ✓ equal to 1.5m
+~ 2m         # ✗ mismatched-choice
+```
+
+A decimal's scale is still kept and written back as it was read; it does not take part in
+equality. To require a particular scale, use the `scale` option.
+
 The **type name** carries a third thing: what the value *is*. `email` and `url` are strings with
 extra validation; `date` and `time` are temporal values narrower than `datetime`. Unlike
 `format`, a type name **does** constrain — and for `date` / `time` it also selects the written
