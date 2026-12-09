@@ -56,6 +56,43 @@ when: { datetime, min: dt'2024-01-01T00:00:00Z', max: dt'2024-12-31T00:00:00Z' }
 ~ dt'2024-06-01T00:00:00Z'    # ✓
 ```
 
+#### Comparison is scoped to the declared type
+
+A member's declared type governs its **precision**: any temporal value may be written under
+any annotation, and a writer emits only the part the declared type carries — a `date` member
+writes `d"…"` and drops the clock.
+
+`min` and `max` MUST be compared at that same precision:
+
+| Declared | Compared on |
+| -------- | ----------- |
+| `date` | the calendar date alone |
+| `time` | the time of day alone |
+| `datetime` | the whole instant |
+
+So a `date` member compares dates, whatever the value or the bound was written as:
+
+<!-- io:test skip -->
+```ruby
+on: { date, max: d'2024-03-20' }
+---
+~ dt'2024-03-20T14:30:45.123Z'    # ✓ the DATE is exactly the bound
+```
+
+<!-- io:test skip -->
+```ruby
+at: { time, max: t'15:00:00' }
+---
+~ dt'2024-03-20T14:30:00.000Z'    # ✓ 14:30 precedes 15:00
+~ dt'2024-03-20T15:30:00.000Z'    # ✗ mismatched-max
+```
+
+Comparing whole instants instead would reject a value on a component the same schema discards
+on output, and would compare a `time` bound — which carries no date — against a value that
+has one. Scoping the comparison keeps validation, serialization and the annotation rule
+agreeing on what a declared type means. It is the general rule that
+[constraints compare values](../memberdef.md#constraints-compare-values) of the declared type.
+
 ## Optional, nullable & defaults
 
 ```ruby
