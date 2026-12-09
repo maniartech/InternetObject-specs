@@ -43,7 +43,8 @@ As analogues: Draft is close to TC39 Stage 1–2 or Kubernetes alpha; Candidate 
 
 - A **Stable** feature MUST NOT change incompatibly except in a new specification major.
 - A **Candidate** feature is feature-complete and SHOULD be treated as near-final, but MAY still
-  change — with a changelog notice — before graduating to Stable.
+  change — with a notice in the [Version History](version-history.md) — before graduating to
+  Stable.
 - A **Draft** feature MAY change or be removed at any time and MUST be clearly marked.
 - A feature MUST be **Deprecated** for at least one major cycle before removal.
 - Each page declares its tier in a `status:` field in its front matter; the
@@ -60,7 +61,7 @@ As analogues: Draft is close to TC39 Stage 1–2 or Kubernetes alpha; Candidate 
 
 - **Draft → Candidate:** the design is complete and reviewed.
 - **Candidate → Stable:** behavior is final and consistent across implementations; graduation is
-  announced in the changelog. Two further conditions apply, and both are deliberate:
+  announced in the Version History. Two further conditions apply, and both are deliberate:
 
   1. **More than one implementation.** "Consistent across implementations" cannot be established by
      the implementation the specification was written alongside. Until a second, independent
@@ -96,10 +97,37 @@ Declare a specification major (such as 1.0) final when:
 - [ ] [Feature Status](feature-status.md) is complete and reviewed.
 - [ ] The deprecation and breaking-change process here is adopted.
 
-## Changelog
+## Classes of change
 
-Specification changes — especially anything affecting a Stable feature, and every feature
-graduation — MUST be recorded in the [Version History](version-history.md).
+Every change to the specification falls into one of four classes, following the classes of change
+in the [W3C Process](https://www.w3.org/policies/process/#correction-classes). A change **affects
+conformance** if it can turn a conforming document, reader or writer into a non-conforming one, or
+the reverse, or settle a case whose conformance was unclear.
+
+| Class | Change | Examples | Recorded |
+| ----- | ------ | -------- | -------- |
+| 1 | **No change to text content** | A broken link, markup, layout | No |
+| 2 | **Editorial** — does not affect conformance | Rewording; a clarification that leaves behavior unchanged; a new example; restructuring the documentation itself (reorganising pages or moving content between them) | No |
+| 3 | **Substantive** — affects conformance, adds no feature | A changed rule; a renamed or retired error code; a change in how a fault is recovered | Yes |
+| 4 | **New feature** | A new construct, type, field or error code | Yes |
+
+Classes 3 and 4 are **substantive changes**. When it is unclear whether a change affects
+conformance, it is treated as substantive.
+
+## Recording changes
+
+- A substantive change, and every feature graduation, **MUST** be recorded in the
+  [Version History](version-history.md). Class 1 and 2 changes are not recorded there; the
+  repository's commit log keeps them.
+- There is **one entry per publication** that carries a substantive change, newest first, headed
+  by the publication date and a short title. The entry says what changed for an implementation,
+  names any new or retired error code, states whether the change is **breaking** (turns something
+  conforming into something non-conforming), and links to the pages that state the new rule.
+- A substantive change updates **every page** that describes the affected behavior, in the same
+  publication, so no page contradicts another.
+- Pages state the rules as they are. How a rule changed belongs in the Version History, not in the
+  page.
+
 Day-to-day finalization work is tracked in the [Roadmap](../roadmap.md).
 
 ## See Also

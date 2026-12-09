@@ -23,8 +23,9 @@ during the 1.0 Draft period.
   codes for all failures rather than most.
 - **Settle the numeric type set.** Confirm the final list of numeric shortcuts and their
   ranges, and mark any that remain reserved.
-- **Finalize streaming.** Specify the framing and collection-merge rules for
-  [streaming collections](the-collections/data-streaming.md) once the model stabilizes.
+- **Finalize streaming.** The collection-merge rules are now specified
+  ([Repeating a section](the-structure/introduction/data.md#repeating-a-section)); what remains is
+  to confirm the framing against a second implementation and the conformance suite.
 
 ## Conformance
 
