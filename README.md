@@ -49,7 +49,7 @@ documentation.
 | Contact               | aamir@internetobject.org |
 | Version               | `1.0 Draft` |
 | Status                | `Work-in-Progress` `Draft` |
-| Last updated          | `2026-12-09` |
+| Last updated          | `2026-12-21` |
 | Changes               | [Changes during the draft](versioning/version-history.md#changes-during-the-draft) |
 | Website               | [https://internetobject.org](https://internetobject.org) |
 | Docs                  | [https://github.com/maniartech/InternetObject-specs](https://github.com/maniartech/InternetObject-specs) |
