@@ -63,6 +63,12 @@ bytes directly; instead it provides a `binary` type that carries binary data as 
 (`b'…'`), which a parser decodes to bytes. This keeps documents safe to transmit and read as
 plain text while still representing binary payloads. See [Binary](the-structure/values/binary.md).
 
+### Is there a binary version of Internet Object?
+
+Not today. Internet Object has one encoding, the text format this specification defines. A binary
+companion format is an idea being explored for the future, but nothing about it has been decided:
+there is no design, specification or timeline yet.
+
 ### Does it support streaming?
 
 Yes. Because a collection is a sequence of independent records, Internet Object can be produced
